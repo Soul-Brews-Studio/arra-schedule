@@ -21,7 +21,7 @@ describe('sc-model', () => {
     expect(groupDays(undefined, now)).toEqual([]);
   });
   test('addBody trims, drops blanks, and refuses a form without a date or an event', () => {
-    expect(addBody({ date: ' tomorrow ', event: ' standup ', time: '', notes: ' room 2 ' })).toEqual({ date: 'tomorrow', event: 'standup', notes: 'room 2' });
+    expect(addBody({ date: ' tomorrow ', event: ' standup ', time: '', notes: ' room 2 ' }) as unknown).toEqual({ date: 'tomorrow', event: 'standup', notes: 'room 2' });
     expect(addBody({ date: '', event: 'x' })).toBeNull();
     expect(addBody({ date: 'x', event: '   ' })).toBeNull();
     expect(addBody(undefined)).toBeNull();

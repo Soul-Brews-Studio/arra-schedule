@@ -69,7 +69,7 @@ describe.skipIf(!hasCore)('ARRA_API_KEY', () => {
 
   test('core refuses, the canary slips through, the plugin refuses with core\'s body (missing and invalid)', async () => {
     expect((await w.canary('/api/v1/schedule/canary')).status).toBe(200);
-    for (const route of ROUTES) for (const headers of [{}, { authorization: 'Bearer wrong' }]) {
+    for (const route of ROUTES) for (const headers of [{}, { authorization: 'Bearer wrong' }] as Array<Record<string, string>>) {
       const [a, b] = [await call(w.core.fetch, route, headers), await call(w.plugin.fetch, route, headers)];
       expect([route.join(' '), a.status, b.status]).toEqual([route.join(' '), 401, 401]);
       expect(await b.text()).toBe(await a.text());

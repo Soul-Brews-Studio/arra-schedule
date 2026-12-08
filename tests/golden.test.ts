@@ -1,5 +1,5 @@
 // tests/golden/wire.json is what core answered, request by request, on a database seeded with SEED and a clock fixed at 2027-03-01 08:00 UTC
-// (recorded with `GOLDEN=1 ARRA_CORE=<arra> bun test tests/wire.test.ts`, 118 requests). This replays it on the plugin alone, no arra, no
+// (recorded with `GOLDEN=1 ARRA_CORE=<arra> bun test tests/wire.test.ts`, 121 requests). This replays it on the plugin alone, no arra, no
 // server: the handlers behind the manifest, a database made from the adoption SQL. It is the proof that stays when core's routes are gone.
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -16,8 +16,8 @@ beforeAll(() => { cleanEnv(); setSystemTime(new Date('2027-03-01T08:00:00.000Z')
 afterAll(() => { setSystemTime(); closeDb(); cleanEnv(); });
 
 describe('core\'s recorded answers, replayed on the plugin', () => {
-  test('the recording is whole: 118 requests and the schedule.md step, in the order they were made', () => {
-    expect(entries.filter((e) => 'name' in e)).toHaveLength(118);
+  test('the recording is whole: 121 requests and the schedule.md step, in the order they were made', () => {
+    expect(entries.filter((e) => 'name' in e)).toHaveLength(121);
     expect(entries.filter((e) => 'step' in e)).toHaveLength(1);
   });
 

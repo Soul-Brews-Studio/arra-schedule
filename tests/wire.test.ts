@@ -39,6 +39,7 @@ const CREATE: Req[] = [
   create('create full', { date: '5 Mar 2027', event: 'review', time: '11:00', notes: 'room 2', recurring: 'weekly' }), create('create minimal', { date: 'today', event: 'min' }),
   create('create tomorrow', { date: 'tomorrow', event: 'tmr', time: '' , notes: ''}), create('create thai month', { date: '28 ก.พ. 2028', event: 'นัดอ.เศรษฐ์' }),
   create('create iso', { date: '2027-12-24', event: 'xmas', time: 'TBD' }), create('create garbage date', { date: 'whenever', event: 'g' }), create('create extra key', { date: '2027-05-05', event: 'x', tenantId: 'acme', id: 77, status: 'done', zzz: 1 }),
+  create('create edge, last day of the window', { date: '2027-03-15', event: 'edge in' }), create('create edge, one day past it', { date: '2027-03-16', event: 'edge out' }),
   create('create acme', { date: '2027-05-06', event: 'acme thing' }, acme), create('create bad tenant', { date: '2027-05-06', event: 'bad' }, { 'x-oracle-tenant': '!!bad' }),
   ['create form', 'POST', S, { headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'date=2027-06-01&event=form+post' }],
   ['create text/plain', 'POST', S, { headers: { 'content-type': 'text/plain' }, body: '{"date":"x","event":"e"}' }],
@@ -64,6 +65,7 @@ const PATCHES: Req[] = [
   patch('422 unknown+status', '3', { zzz: 1, status: 'q' }), patch('422 before id 400', 'abc', { status: 'q' }), patch('422 before tenant 400', '3', { status: 'q' }, { 'x-oracle-tenant': '!!bad' }),
 ];
 const AFTER: Req[] = [
+  ['default window again (the 14th day is in, the 15th is out)', 'GET', S],
   ['all rows', 'GET', `${S}?status=all&from=1999-01-01&to=2099-12-31&limit=200`], ['acme rows', 'GET', `${S}?status=all&from=1999-01-01&to=2099-12-31&limit=200`, { headers: acme }],
   ['md no tenant (file missing)', 'GET', `${S}/md`], ['md acme', 'GET', `${S}/md`, { headers: acme }], ['md tenant with no rows', 'GET', `${S}/md`, { headers: { 'x-oracle-tenant': 'nobody' } }],
   ['md default tenant', 'GET', `${S}/md`, { headers: { 'x-oracle-tenant': 'default' } }], ['md bad tenant', 'GET', `${S}/md`, { headers: { 'x-oracle-tenant': '!!bad' } }],
