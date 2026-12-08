@@ -73,7 +73,7 @@ describe('schedule.mjs on a fake document', () => {
       return { total: 1, events: [{ id: 5, date: '2027-03-01', time: '09:00', event: 'standup', notes: null, status: 'pending' }], byDate: {} };
     } };
     const el = new Node_('div');
-    const handle = page.mount({ el, host });
+    const handle = page.mount(el, { el, host }); // as Studio calls it: mount(el, ctx) (arra-oracle-v3#3166)
     await new Promise((r) => setTimeout(r, 5));
     expect(calls[0][0]).toBe('GET');
     expect(calls[0][1]).toContain('/api/schedule?status=pending&from=');

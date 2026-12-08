@@ -1,23 +1,70 @@
 {
   "name": "schedule",
-  "version": "26.12.8-alpha.1436",
+  "version": "26.12.8-alpha.1858",
   "description": "Appointments and events shared across oracles: GET/POST /api/schedule, PATCH /api/schedule/:id, GET /api/schedule/md, the oracle_schedule_add and oracle_schedule_list MCP tools and a small Schedule page. Owns the schedule table (adopted from core, rows stay).",
   "entry": "./index.ts",
   "tier": "standard",
   "sdk": "^0.2.0",
-  "host": { "needs": ["db", "tenant"], "write": ["db"] },
+  "host": {
+    "needs": [
+      "db",
+      "tenant"
+    ],
+    "write": [
+      "db"
+    ]
+  },
   "db": {
     "migrations": "./migrations",
-    "tables": ["schedule"],
-    "adopts": ["schedule"]
+    "tables": [
+      "schedule"
+    ],
+    "adopts": [
+      "schedule"
+    ]
   },
-  "pages": [{ "path": "/schedule", "mjs": "schedule.mjs", "kind": "dom" }],
-  "ui": ["sc-model.mjs"],
-  "menu": [{ "section": "workspace", "label": "Schedule", "path": "/schedule", "order": 40, "hidden": true }],
+  "pages": [
+    {
+      "path": "/schedule",
+      "mjs": "schedule.mjs",
+      "kind": "dom"
+    }
+  ],
+  "ui": [
+    "sc-model.mjs"
+  ],
+  "menu": [
+    {
+      "section": "workspace",
+      "label": "Schedule",
+      "path": "/schedule",
+      "order": 40,
+      "hidden": true
+    }
+  ],
   "apiRoutes": [
-    { "path": "/api/schedule", "methods": ["GET", "POST"], "handler": "collection" },
-    { "path": "/api/schedule/md", "methods": ["GET"], "handler": "markdown" },
-    { "path": "/api/schedule/:id", "methods": ["PATCH"], "handler": "update" }
+    {
+      "path": "/api/schedule",
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "handler": "collection"
+    },
+    {
+      "path": "/api/schedule/md",
+      "methods": [
+        "GET"
+      ],
+      "handler": "markdown"
+    },
+    {
+      "path": "/api/schedule/:id",
+      "methods": [
+        "PATCH"
+      ],
+      "handler": "update"
+    }
   ],
   "mcpTools": [
     {
@@ -30,13 +77,36 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "date": { "type": "string", "description": "Date of the event (e.g. \"5 Mar\", \"2026-03-05\", \"tomorrow\", \"28 ก.พ.\")" },
-          "event": { "type": "string", "description": "Event description (e.g. \"นัดอ.เศรษฐ์\", \"Team standup\")" },
-          "time": { "type": "string", "description": "Optional time (e.g. \"14:00\", \"TBD\")" },
-          "notes": { "type": "string", "description": "Optional notes about the event" },
-          "recurring": { "type": "string", "description": "Optional recurrence: \"daily\", \"weekly\", \"monthly\"", "enum": ["daily", "weekly", "monthly"] }
+          "date": {
+            "type": "string",
+            "description": "Date of the event (e.g. \"5 Mar\", \"2026-03-05\", \"tomorrow\", \"28 \u0e01.\u0e1e.\")"
+          },
+          "event": {
+            "type": "string",
+            "description": "Event description (e.g. \"\u0e19\u0e31\u0e14\u0e2d.\u0e40\u0e28\u0e23\u0e29\u0e10\u0e4c\", \"Team standup\")"
+          },
+          "time": {
+            "type": "string",
+            "description": "Optional time (e.g. \"14:00\", \"TBD\")"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Optional notes about the event"
+          },
+          "recurring": {
+            "type": "string",
+            "description": "Optional recurrence: \"daily\", \"weekly\", \"monthly\"",
+            "enum": [
+              "daily",
+              "weekly",
+              "monthly"
+            ]
+          }
         },
-        "required": ["date", "event"]
+        "required": [
+          "date",
+          "event"
+        ]
       }
     },
     {
@@ -49,12 +119,36 @@
       "inputSchema": {
         "type": "object",
         "properties": {
-          "date": { "type": "string", "description": "Specific date to query (e.g. \"2026-03-05\", \"today\", \"tomorrow\")" },
-          "from": { "type": "string", "description": "Range start date (inclusive). Defaults to today." },
-          "to": { "type": "string", "description": "Range end date (inclusive). Defaults to 14 days from now." },
-          "filter": { "type": "string", "description": "Keyword to filter events (e.g. \"standup\", \"เศรษฐ์\")" },
-          "status": { "type": "string", "description": "Filter by status", "enum": ["pending", "done", "cancelled", "all"] },
-          "limit": { "type": "number", "description": "Max results (default 50)" }
+          "date": {
+            "type": "string",
+            "description": "Specific date to query (e.g. \"2026-03-05\", \"today\", \"tomorrow\")"
+          },
+          "from": {
+            "type": "string",
+            "description": "Range start date (inclusive). Defaults to today."
+          },
+          "to": {
+            "type": "string",
+            "description": "Range end date (inclusive). Defaults to 14 days from now."
+          },
+          "filter": {
+            "type": "string",
+            "description": "Keyword to filter events (e.g. \"standup\", \"\u0e40\u0e28\u0e23\u0e29\u0e10\u0e4c\")"
+          },
+          "status": {
+            "type": "string",
+            "description": "Filter by status",
+            "enum": [
+              "pending",
+              "done",
+              "cancelled",
+              "all"
+            ]
+          },
+          "limit": {
+            "type": "number",
+            "description": "Max results (default 50)"
+          }
         }
       }
     }

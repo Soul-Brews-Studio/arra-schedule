@@ -15,14 +15,15 @@ function el(tag, props = {}, ...kids) {
 
 export default {
   name: 'schedule',
-  mount(ctx) {
+  // Studio calls mount(el, ctx) (arra frontend/src/plugins/PluginBundle.tsx); ctx.el is the same box (arra-oracle-v3#3166)
+  mount(box, ctx) {
     const host = ctx.host;
     let status = 'pending', disposed = false;
     const root = el('div', { className: 'sc' });
     const style = el('style', { textContent: CSS });
     const msg = el('div', { className: 'err' });
     const list = el('div');
-    ctx.el.append(style, root);
+    box.append(style, root);
 
     const field = (name, placeholder, type = 'text') => el('input', { name, placeholder, type, required: name === 'date' || name === 'event' });
     const form = el('form', {}, field('date', 'date (5 Mar, 2027-03-05, tomorrow)'), field('time', 'time'), field('event', 'event'), field('notes', 'notes'), el('button', { type: 'submit', textContent: 'Add' }));
