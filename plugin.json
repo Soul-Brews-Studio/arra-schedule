@@ -1,0 +1,60 @@
+{
+  "name": "schedule",
+  "version": "0.1.0",
+  "description": "Appointments and events shared across oracles: GET/POST /api/schedule, PATCH /api/schedule/:id, GET /api/schedule/md, the oracle_schedule_add and oracle_schedule_list MCP tools and a small Schedule page. Owns the schedule table (adopted from core, rows stay).",
+  "entry": "./index.ts",
+  "tier": "standard",
+  "db": {
+    "migrations": "./migrations",
+    "tables": ["schedule"],
+    "adopts": ["schedule"]
+  },
+  "pages": [{ "path": "/schedule", "mjs": "schedule.mjs", "kind": "dom" }],
+  "ui": ["sc-model.mjs"],
+  "menu": [{ "section": "workspace", "label": "Schedule", "path": "/schedule", "order": 40, "hidden": true }],
+  "apiRoutes": [
+    { "path": "/api/schedule", "methods": ["GET", "POST"], "handler": "collection" },
+    { "path": "/api/schedule/md", "methods": ["GET"], "handler": "markdown" },
+    { "path": "/api/schedule/:id", "methods": ["PATCH"], "handler": "update" }
+  ],
+  "mcpTools": [
+    {
+      "name": "oracle_schedule_add",
+      "group": "schedule",
+      "handler": "mcpScheduleAdd",
+      "readOnly": false,
+      "enabledByDefault": true,
+      "description": "Add an appointment or event to the shared schedule. The schedule is per-human (not per-project) and shared across all Oracles.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "date": { "type": "string", "description": "Date of the event (e.g. \"5 Mar\", \"2026-03-05\", \"tomorrow\", \"28 ก.พ.\")" },
+          "event": { "type": "string", "description": "Event description (e.g. \"นัดอ.เศรษฐ์\", \"Team standup\")" },
+          "time": { "type": "string", "description": "Optional time (e.g. \"14:00\", \"TBD\")" },
+          "notes": { "type": "string", "description": "Optional notes about the event" },
+          "recurring": { "type": "string", "description": "Optional recurrence: \"daily\", \"weekly\", \"monthly\"", "enum": ["daily", "weekly", "monthly"] }
+        },
+        "required": ["date", "event"]
+      }
+    },
+    {
+      "name": "oracle_schedule_list",
+      "group": "schedule",
+      "handler": "mcpScheduleList",
+      "readOnly": true,
+      "enabledByDefault": true,
+      "description": "List appointments from the shared schedule. Filter by date, range, or keyword. Defaults to today + 14 days.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "date": { "type": "string", "description": "Specific date to query (e.g. \"2026-03-05\", \"today\", \"tomorrow\")" },
+          "from": { "type": "string", "description": "Range start date (inclusive). Defaults to today." },
+          "to": { "type": "string", "description": "Range end date (inclusive). Defaults to 14 days from now." },
+          "filter": { "type": "string", "description": "Keyword to filter events (e.g. \"standup\", \"เศรษฐ์\")" },
+          "status": { "type": "string", "description": "Filter by status", "enum": ["pending", "done", "cancelled", "all"] },
+          "limit": { "type": "number", "description": "Max results (default 50)" }
+        }
+      }
+    }
+  ]
+}
