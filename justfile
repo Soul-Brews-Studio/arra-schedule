@@ -33,3 +33,7 @@ install:
     mkdir -p "$dest"
     rsync -a --exclude .git --exclude node_modules --exclude tests --exclude .github ./ "$dest/"
     echo "installed: $dest (a copy: the loader skips a symlink that leaves the plugins folder)"
+
+# bump the CalVer version (yy.m.d-alpha.HMM) in plugin.json and package.json; `just calver --check` only prints
+calver *ARGS:
+    bun scripts/calver.ts {{ARGS}}

@@ -73,3 +73,5 @@ just install    # copy this checkout to ~/.arra/plugins/schedule
 ```
 
 `sc-date.ts` is a verbatim copy of core's `parseDate`; keep it that way (`tests/parse-date.test.ts` replays core's answers). `plugin-sdk.d.ts` is copied from arra's `docs/sdk/plugin-sdk.d.ts` (generated there; copy it again when `sdk` moves). Files stay at 250 lines or fewer.
+
+Versioning: CalVer `yy.m.d-alpha.HMM`, `just calver` to bump.
