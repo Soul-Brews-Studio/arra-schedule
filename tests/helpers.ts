@@ -1,11 +1,12 @@
-// Shared by the tests: the plugin's handlers called the way the loader calls them, and where arra's core is.
+// Shared by the tests: the plugin's handlers called the way the loader calls them (with a fake ctx.host over a sqlite file), and where arra's core is.
 import { Database } from 'bun:sqlite';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { HostDb, HostTenant, PluginHost } from '../plugin-sdk.d.ts';
 import * as plugin from '../index.ts';
-import { closeDb } from '../sc-db.ts';
+import { tenantFromHeaders } from './fake-tenant.ts';
 
 export const root = join(import.meta.dir, '..');
 export const manifest = JSON.parse(readFileSync(join(root, 'plugin.json'), 'utf8'));
@@ -56,15 +57,37 @@ export function seed(sqlite: Database, rows: Row[] = SEED): void {
 }
 export const dump = (sqlite: Database) => sqlite.prepare('SELECT * FROM schedule ORDER BY id').all();
 
-/** Points the plugin at a database and a data folder for one test file; `done()` closes its handle. */
-export function useData(dir: string, db = join(dir, 'oracle.db')): () => void {
-  closeDb();
-  process.env.ORACLE_DATA_DIR = dir;
-  process.env.ORACLE_DB_PATH = db;
-  return () => { closeDb(); };
+/** The database and the data folder the fake host hands to a handler. */
+export type Fixture = { sqlite: Database; dir: string };
+let world: Fixture | null = null;
+/** Points the handlers at a database and a data folder for one test file; the returned function lets go. */
+export function useWorld(sqlite: Database, dir: string): () => void { world = { sqlite, dir }; return () => { world = null; }; }
+
+/** ctx.host as the plugin's manifest asks for it (db with write, tenant), over a plain sqlite file: no ownership check, no query_only. */
+export function fakeHost(w: Fixture, tenant?: string): PluginHost {
+  const db: HostDb = {
+    all: (sql, params = []) => w.sqlite.prepare(sql).all(...(params as any[])) as any[],
+    get: (sql, params = []) => (w.sqlite.prepare(sql).get(...(params as any[])) ?? null) as any,
+    run: (sql, params = []) => { const r = w.sqlite.prepare(sql).run(...(params as any[])); return { changes: r.changes, lastInsertRowid: r.lastInsertRowid }; },
+    transaction: (fn) => fn(db),
+  };
+  const tenantApi: HostTenant = {
+    id: () => tenant ?? 'default',
+    where: (alias = 'd') => (tenant ? { clause: `AND ${alias}.tenant_id = ?`, params: [tenant] } : { clause: '', params: [] }),
+    dataPath: (path) => path,
+  };
+  return {
+    sdk: { version: '0.2.0', has: () => true },
+    plugin: { name: 'schedule', version: manifest.version, dir: root, dataDir: join(w.dir, 'plugins', 'schedule') },
+    config: { get: () => ({}) }, log: { info() {}, warn() {}, error() {} },
+    db, tenant: tenantApi,
+  };
 }
 
-const AUTH_ENV = ['ARRA_API_TOKEN', 'ARRA_API_KEY', 'ORACLE_TENANT_TOKENS', 'ORACLE_TENANT_API_KEYS', 'ORACLE_TENANT_ID', 'ORACLE_TENANT'];
+/** The 400 arra's fetch layer answers for a malformed tenant header before any route runs (`application/json;charset=utf-8`). */
+const tenantRefusal = (error: unknown) => new Response(JSON.stringify({ success: false, error: error instanceof Error ? error.message : String(error) }), { status: 400, headers: { 'content-type': 'application/json;charset=utf-8' } });
+
+const AUTH_ENV = ['ARRA_API_TOKEN', 'ARRA_API_KEY', 'ORACLE_TENANT_TOKENS', 'ORACLE_TENANT_API_KEYS', 'ORACLE_TENANT_ID', 'ORACLE_TENANT', 'ORACLE_DATA_DIR', 'ORACLE_DB_PATH'];
 export function cleanEnv(): void { for (const k of AUTH_ENV) delete process.env[k]; }
 
 /** What Elysia hands a route as `body`: parsed JSON or form, the raw text for anything else, undefined when empty. */
@@ -83,8 +106,11 @@ export async function call(method: string, path: string, init: RequestInit = {})
   const hit = manifest.apiRoutes.map((r: any) => ({ r, m: matchPath(r.path, url.pathname) })).find((x: any) => x.m && x.r.methods.includes(method));
   if (!hit) return new Response('NOT_FOUND', { status: 404 });
   const request = new Request(url, { ...init, method });
+  let tenant: string | undefined;
+  try { tenant = tenantFromHeaders(request.headers); } catch (error) { return tenantRefusal(error); }
+  if (!world) throw new Error('call(): no database, run useWorld(sqlite, dir) first');
   const body = method === 'GET' ? undefined : await parseBody(request);
-  const result = await (plugin as any)[hit.r.handler]({ source: 'api', plugin: manifest.name, request, params: hit.m, query: Object.fromEntries(url.searchParams), body, args: body });
+  const result = await (plugin as any)[hit.r.handler]({ source: 'api', plugin: manifest.name, request, params: hit.m, query: Object.fromEntries(url.searchParams), body, args: body, host: fakeHost(world, tenant) });
   if (!(result instanceof Response)) throw new Error(`handler ${hit.r.handler} returned a ${typeof result}, not a Response`);
   return result;
 }

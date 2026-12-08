@@ -66,13 +66,13 @@ describe.skipIf(!hasCore)('adoption of the live table', () => {
   test('rows written after the adoption go to the same table and the same ids continue', async () => {
     const { sqlite, plugins, dir } = setup();
     await boot(sqlite, plugins);
-    process.env.ORACLE_DATA_DIR = dir; process.env.ORACLE_DB_PATH = join(dir, 'oracle.db');
-    const { call, post } = await import('./helpers.ts');
+    const { call, post, useWorld } = await import('./helpers.ts');
+    const release = useWorld(sqlite, dir);
     const res = await call('POST', '/api/schedule', post({ date: '2099-02-02', event: 'after adoption' }));
     expect((await res.json() as any).id).toBe(3);
     expect(count(sqlite, 'schedule')).toBe(3);
     expect((await call('GET', '/api/schedule?status=all&date=2099-01-01')).status).toBe(200);
-    (await import('../sc-db.ts')).closeDb();
+    release();
   });
 
   test('the adoption SQL makes exactly the table and indexes core has (columns, types, defaults, index SQL), tenant_id included', () => {

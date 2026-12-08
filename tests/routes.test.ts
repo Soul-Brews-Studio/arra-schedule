@@ -3,13 +3,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { closeDb } from '../sc-db.ts';
-import { call, cleanEnv, matchPath, plainDb, post, tmpDir, useData } from './helpers.ts';
+import { call, cleanEnv, matchPath, plainDb, post, tmpDir, useWorld } from './helpers.ts';
 
 const dir = tmpDir('arra-schedule-routes-');
 const sqlite = plainDb(join(dir, 'oracle.db'));
-beforeAll(() => { cleanEnv(); useData(dir); });
-afterAll(() => { closeDb(); cleanEnv(); });
+let release = () => {};
+beforeAll(() => { cleanEnv(); release = useWorld(sqlite, dir); });
+afterAll(() => { release(); cleanEnv(); });
 
 const stamp = `${Date.now()}`;
 const [A, B] = [`tenant-a-${stamp}`, `tenant-b-${stamp}`];
@@ -64,7 +64,7 @@ describe('the path parameter and the paths', () => {
     expect(new Set(all.events.map((e: any) => e.event))).toContain('no tenant');
     expect(all.events.length).toBeGreaterThan(3);
   });
-  test('the markdown file comes from ORACLE_DATA_DIR (not HOME) and is 404 with an empty body when it is missing', async () => {
+  test('the markdown file comes from the data folder the host names (not HOME) and is 404 with an empty body when it is missing', async () => {
     const none = await call('GET', '/api/schedule/md');
     expect([none.status, await none.text()]).toEqual([404, '']);
     mkdirSync(join(dir, 'ψ/inbox'), { recursive: true });

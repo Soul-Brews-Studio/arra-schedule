@@ -4,6 +4,8 @@
   "description": "Appointments and events shared across oracles: GET/POST /api/schedule, PATCH /api/schedule/:id, GET /api/schedule/md, the oracle_schedule_add and oracle_schedule_list MCP tools and a small Schedule page. Owns the schedule table (adopted from core, rows stay).",
   "entry": "./index.ts",
   "tier": "standard",
+  "sdk": "^0.2.0",
+  "host": { "needs": ["db", "tenant"], "write": ["db"] },
   "db": {
     "migrations": "./migrations",
     "tables": ["schedule"],

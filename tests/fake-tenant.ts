@@ -1,12 +1,11 @@
-// Which tenant a request belongs to, read the way arra's middleware reads it (src/middleware/tenant.ts): the explicit
-// headers, an API key from ORACLE_TENANT_API_KEYS, then the token check from ORACLE_TENANT_TOKENS. `undefined` means no
-// tenant: reads are not narrowed and writes use 'default'. Copied from arra-forum's forum-tenant.ts. Phase B replaces this file with ctx.host.tenant (#3133).
-import { timingSafeEqual } from 'node:crypto';
+// A stand-in for the part of arra's fetch layer that reads the tenant (src/middleware/tenant.ts createTenantFetch): the explicit headers, an API
+// key from ORACLE_TENANT_API_KEYS, then the token check from ORACLE_TENANT_TOKENS. The plugin itself no longer parses any of this (it asks
+// ctx.host.tenant); the tests that run the handlers without arra put this in front of them, so a malformed header is a 400 before the route,
+// as on the real server (tests/wire.test.ts compares the two on the real app). `undefined` means no tenant.
 
 const TENANT_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/;
 const RESERVED = new Set(['constructor', 'prototype']);
 const ID_HEADERS = ['X-Oracle-Tenant', 'X-Tenant-ID', 'X-Org-Id'];
-const MCP_ARG_KEYS = ['tenantId', 'tenant_id', 'tenant', 'orgId', 'org_id'];
 type Env = Record<string, string | undefined>;
 type TokenMap = Record<string, string>;
 
@@ -77,12 +76,4 @@ export function tenantFromHeaders(headers: Headers, env: Env = process.env): str
     if (!same(given, wanted)) throw new Error('invalid tenant token');
   }
   return tenant;
-}
-
-/** MCP calls: the tenant argument if the caller left one in, else ORACLE_TENANT_ID / ORACLE_TENANT. arra strips the
- *  argument before a plugin sees it, so only the environment reaches here today: a blocker for phase B (PHASE-B.md). */
-export function tenantFromArgs(args: Record<string, unknown>, env: Env = process.env): string | undefined {
-  const explicit = MCP_ARG_KEYS.map((key) => args[key]).find((v): v is string => typeof v === 'string' && v.trim().length > 0);
-  const tenant = explicit?.trim() || env.ORACLE_TENANT_ID?.trim() || env.ORACLE_TENANT?.trim() || undefined;
-  return tenant ? tenantFromHeaders(new Headers({ 'X-Oracle-Tenant': tenant }), {}) : undefined;
 }

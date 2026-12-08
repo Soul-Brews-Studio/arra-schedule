@@ -1,0 +1,199 @@
+{
+ "defs": [
+  {
+   "name": "oracle_schedule_add",
+   "description": "Add an appointment or event to the shared schedule. The schedule is per-human (not per-project) and shared across all Oracles.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "date": {
+      "type": "string",
+      "description": "Date of the event (e.g. \"5 Mar\", \"2026-03-05\", \"tomorrow\", \"28 ก.พ.\")"
+     },
+     "event": {
+      "type": "string",
+      "description": "Event description (e.g. \"นัดอ.เศรษฐ์\", \"Team standup\")"
+     },
+     "time": {
+      "type": "string",
+      "description": "Optional time (e.g. \"14:00\", \"TBD\")"
+     },
+     "notes": {
+      "type": "string",
+      "description": "Optional notes about the event"
+     },
+     "recurring": {
+      "type": "string",
+      "description": "Optional recurrence: \"daily\", \"weekly\", \"monthly\"",
+      "enum": [
+       "daily",
+       "weekly",
+       "monthly"
+      ]
+     }
+    },
+    "required": [
+     "date",
+     "event"
+    ]
+   }
+  },
+  {
+   "name": "oracle_schedule_list",
+   "description": "List appointments from the shared schedule. Filter by date, range, or keyword. Defaults to today + 14 days.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "date": {
+      "type": "string",
+      "description": "Specific date to query (e.g. \"2026-03-05\", \"today\", \"tomorrow\")"
+     },
+     "from": {
+      "type": "string",
+      "description": "Range start date (inclusive). Defaults to today."
+     },
+     "to": {
+      "type": "string",
+      "description": "Range end date (inclusive). Defaults to 14 days from now."
+     },
+     "filter": {
+      "type": "string",
+      "description": "Keyword to filter events (e.g. \"standup\", \"เศรษฐ์\")"
+     },
+     "status": {
+      "type": "string",
+      "description": "Filter by status",
+      "enum": [
+       "pending",
+       "done",
+       "cancelled",
+       "all"
+      ]
+     },
+     "limit": {
+      "type": "number",
+      "description": "Max results (default 50)"
+     }
+    }
+   }
+  }
+ ],
+ "adds": [
+  {
+   "input": {
+    "date": "5 Mar 2027",
+    "event": "review",
+    "time": "11:00",
+    "notes": "room 2",
+    "recurring": "weekly"
+   },
+   "text": "{\n  \"success\": true,\n  \"id\": 8,\n  \"date\": \"2027-03-05\",\n  \"dateRaw\": \"5 Mar 2027\",\n  \"event\": \"review\",\n  \"time\": \"11:00\",\n  \"notes\": \"room 2\",\n  \"message\": \"Event added to schedule\"\n}"
+  },
+  {
+   "input": {
+    "date": "tomorrow",
+    "event": "tmr"
+   },
+   "text": "{\n  \"success\": true,\n  \"id\": 9,\n  \"date\": \"2027-03-02\",\n  \"dateRaw\": \"tomorrow\",\n  \"event\": \"tmr\",\n  \"time\": \"TBD\",\n  \"notes\": \"\",\n  \"message\": \"Event added to schedule\"\n}"
+  },
+  {
+   "input": {
+    "date": "28 ก.พ. 2028",
+    "event": "นัดอ.เศรษฐ์",
+    "recurring": "monthly"
+   },
+   "text": "{\n  \"success\": true,\n  \"id\": 10,\n  \"date\": \"2028-02-28\",\n  \"dateRaw\": \"28 ก.พ. 2028\",\n  \"event\": \"นัดอ.เศรษฐ์\",\n  \"time\": \"TBD\",\n  \"notes\": \"\",\n  \"message\": \"Event added to schedule\"\n}"
+  },
+  {
+   "input": {
+    "date": "whenever",
+    "event": "garbled date",
+    "time": ""
+   },
+   "text": "{\n  \"success\": true,\n  \"id\": 11,\n  \"date\": \"2027-03-01\",\n  \"dateRaw\": \"whenever\",\n  \"event\": \"garbled date\",\n  \"time\": \"TBD\",\n  \"notes\": \"\",\n  \"message\": \"Event added to schedule\"\n}"
+  },
+  {
+   "input": {
+    "date": "2027-12-24",
+    "event": "xmas",
+    "notes": "gifts",
+    "recurring": "daily"
+   },
+   "text": "{\n  \"success\": true,\n  \"id\": 12,\n  \"date\": \"2027-12-24\",\n  \"dateRaw\": \"2027-12-24\",\n  \"event\": \"xmas\",\n  \"time\": \"TBD\",\n  \"notes\": \"gifts\",\n  \"message\": \"Event added to schedule\"\n}"
+  }
+ ],
+ "lists": [
+  {
+   "input": {},
+   "text": "{\n  \"total\": 5,\n  \"events\": [\n    {\n      \"id\": 11,\n      \"date\": \"2027-03-01\",\n      \"dateRaw\": \"whenever\",\n      \"time\": \"TBD\",\n      \"event\": \"garbled date\",\n      \"notes\": null,\n      \"recurring\": null,\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": 9,\n      \"date\": \"2027-03-02\",\n      \"dateRaw\": \"tomorrow\",\n      \"time\": \"TBD\",\n      \"event\": \"tmr\",\n      \"notes\": null,\n      \"recurring\": null,\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": 3,\n      \"date\": \"2027-03-05\",\n      \"dateRaw\": \"5 Mar 2027\",\n      \"time\": \"09:00\",\n      \"event\": \"standup\",\n      \"notes\": \"daily sync\",\n      \"recurring\": \"daily\",\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": 8,\n      \"date\": \"2027-03-05\",\n      \"dateRaw\": \"5 Mar 2027\",\n      \"time\": \"11:00\",\n      \"event\": \"review\",\n      \"notes\": \"room 2\",\n      \"recurring\": \"weekly\",\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": 4,\n      \"date\": \"2027-03-05\",\n      \"dateRaw\": \"5 Mar\",\n      \"time\": \"16:30\",\n      \"event\": \"retro\",\n      \"notes\": null,\n      \"recurring\": null,\n      \"status\": \"pending\"\n    }\n  ],\n  \"byDate\": {\n    \"2027-03-01\": [\n      {\n        \"id\": 11,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-01\",\n        \"dateRaw\": \"whenever\",\n        \"time\": null,\n        \"event\": \"garbled date\",\n        \"notes\": null,\n        \"recurring\": null,\n        \"status\": \"pending\",\n        \"createdAt\": 1803888000000,\n        \"updatedAt\": 1803888000000\n      }\n    ],\n    \"2027-03-02\": [\n      {\n        \"id\": 9,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-02\",\n        \"dateRaw\": \"tomorrow\",\n        \"time\": null,\n        \"event\": \"tmr\",\n        \"notes\": null,\n        \"recurring\": null,\n        \"status\": \"pending\",\n        \"createdAt\": 1803888000000,\n        \"updatedAt\": 1803888000000\n      }\n    ],\n    \"2027-03-05\": [\n      {\n        \"id\": 3,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-05\",\n        \"dateRaw\": \"5 Mar 2027\",\n        \"time\": \"09:00\",\n        \"event\": \"standup\",\n        \"notes\": \"daily sync\",\n        \"recurring\": \"daily\",\n        \"status\": \"pending\",\n        \"createdAt\": 1780000000002,\n        \"updatedAt\": 1780000000002\n      },\n      {\n        \"id\": 8,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-05\",\n        \"dateRaw\": \"5 Mar 2027\",\n        \"time\": \"11:00\",\n        \"event\": \"review\",\n        \"notes\": \"room 2\",\n        \"recurring\": \"weekly\",\n        \"status\": \"pending\",\n        \"createdAt\": 1803888000000,\n        \"updatedAt\": 1803888000000\n      },\n      {\n        \"id\": 4,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-05\",\n        \"dateRaw\": \"5 Mar\",\n        \"time\": \"16:30\",\n        \"event\": \"retro\",\n        \"notes\": null,\n        \"recurring\": null,\n        \"status\": \"pending\",\n        \"createdAt\": 1780000000003,\n        \"updatedAt\": 1780000000003\n      }\n    ]\n  }\n}"
+  },
+  {
+   "input": {
+    "status": "all"
+   },
+   "text": "{\n  \"total\": 6,\n  \"events\": [\n    {\n      \"id\": 11,\n      \"date\": \"2027-03-01\",\n      \"dateRaw\": \"whenever\",\n      \"time\": \"TBD\",\n      \"event\": \"garbled date\",\n      \"notes\": null,\n      \"recurring\": null,\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": 9,\n      \"date\": \"2027-03-02\",\n      \"dateRaw\": \"tomorrow\",\n      \"time\": \"TBD\",\n      \"event\": \"tmr\",\n      \"notes\": null,\n      \"recurring\": null,\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": 3,\n      \"date\": \"2027-03-05\",\n      \"dateRaw\": \"5 Mar 2027\",\n      \"time\": \"09:00\",\n      \"event\": \"standup\",\n      \"notes\": \"daily sync\",\n      \"recurring\": \"daily\",\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": 8,\n      \"date\": \"2027-03-05\",\n      \"dateRaw\": \"5 Mar 2027\",\n      \"time\": \"11:00\",\n      \"event\": \"review\",\n      \"notes\": \"room 2\",\n      \"recurring\": \"weekly\",\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": 4,\n      \"date\": \"2027-03-05\",\n      \"dateRaw\": \"5 Mar\",\n      \"time\": \"16:30\",\n      \"event\": \"retro\",\n      \"notes\": null,\n      \"recurring\": null,\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": 5,\n      \"date\": \"2027-03-06\",\n      \"dateRaw\": null,\n      \"time\": \"TBD\",\n      \"event\": \"dentist\",\n      \"notes\": \"bring card\",\n      \"recurring\": null,\n      \"status\": \"cancelled\"\n    }\n  ],\n  \"byDate\": {\n    \"2027-03-01\": [\n      {\n        \"id\": 11,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-01\",\n        \"dateRaw\": \"whenever\",\n        \"time\": null,\n        \"event\": \"garbled date\",\n        \"notes\": null,\n        \"recurring\": null,\n        \"status\": \"pending\",\n        \"createdAt\": 1803888000000,\n        \"updatedAt\": 1803888000000\n      }\n    ],\n    \"2027-03-02\": [\n      {\n        \"id\": 9,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-02\",\n        \"dateRaw\": \"tomorrow\",\n        \"time\": null,\n        \"event\": \"tmr\",\n        \"notes\": null,\n        \"recurring\": null,\n        \"status\": \"pending\",\n        \"createdAt\": 1803888000000,\n        \"updatedAt\": 1803888000000\n      }\n    ],\n    \"2027-03-05\": [\n      {\n        \"id\": 3,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-05\",\n        \"dateRaw\": \"5 Mar 2027\",\n        \"time\": \"09:00\",\n        \"event\": \"standup\",\n        \"notes\": \"daily sync\",\n        \"recurring\": \"daily\",\n        \"status\": \"pending\",\n        \"createdAt\": 1780000000002,\n        \"updatedAt\": 1780000000002\n      },\n      {\n        \"id\": 8,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-05\",\n        \"dateRaw\": \"5 Mar 2027\",\n        \"time\": \"11:00\",\n        \"event\": \"review\",\n        \"notes\": \"room 2\",\n        \"recurring\": \"weekly\",\n        \"status\": \"pending\",\n        \"createdAt\": 1803888000000,\n        \"updatedAt\": 1803888000000\n      },\n      {\n        \"id\": 4,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-05\",\n        \"dateRaw\": \"5 Mar\",\n        \"time\": \"16:30\",\n        \"event\": \"retro\",\n        \"notes\": null,\n        \"recurring\": null,\n        \"status\": \"pending\",\n        \"createdAt\": 1780000000003,\n        \"updatedAt\": 1780000000003\n      }\n    ],\n    \"2027-03-06\": [\n      {\n        \"id\": 5,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-06\",\n        \"dateRaw\": null,\n        \"time\": null,\n        \"event\": \"dentist\",\n        \"notes\": \"bring card\",\n        \"recurring\": null,\n        \"status\": \"cancelled\",\n        \"createdAt\": 1780000000004,\n        \"updatedAt\": 1780000000004\n      }\n    ]\n  }\n}"
+  },
+  {
+   "input": {
+    "status": "done",
+    "from": "2099-01-01",
+    "to": "2099-12-31"
+   },
+   "text": "{\n  \"total\": 2,\n  \"events\": [\n    {\n      \"id\": 1,\n      \"date\": \"2099-01-01\",\n      \"dateRaw\": null,\n      \"time\": \"TBD\",\n      \"event\": \"test leftover one\",\n      \"notes\": null,\n      \"recurring\": null,\n      \"status\": \"done\"\n    },\n    {\n      \"id\": 2,\n      \"date\": \"2099-01-01\",\n      \"dateRaw\": null,\n      \"time\": \"TBD\",\n      \"event\": \"test leftover two\",\n      \"notes\": null,\n      \"recurring\": null,\n      \"status\": \"done\"\n    }\n  ],\n  \"byDate\": {\n    \"2099-01-01\": [\n      {\n        \"id\": 1,\n        \"tenantId\": \"default\",\n        \"date\": \"2099-01-01\",\n        \"dateRaw\": null,\n        \"time\": null,\n        \"event\": \"test leftover one\",\n        \"notes\": null,\n        \"recurring\": null,\n        \"status\": \"done\",\n        \"createdAt\": 1780000000000,\n        \"updatedAt\": 1780000000000\n      },\n      {\n        \"id\": 2,\n        \"tenantId\": \"default\",\n        \"date\": \"2099-01-01\",\n        \"dateRaw\": null,\n        \"time\": null,\n        \"event\": \"test leftover two\",\n        \"notes\": null,\n        \"recurring\": null,\n        \"status\": \"done\",\n        \"createdAt\": 1780000000001,\n        \"updatedAt\": 1780000000001\n      }\n    ]\n  }\n}"
+  },
+  {
+   "input": {
+    "date": "5 Mar 2027"
+   },
+   "text": "{\n  \"total\": 3,\n  \"events\": [\n    {\n      \"id\": 3,\n      \"date\": \"2027-03-05\",\n      \"dateRaw\": \"5 Mar 2027\",\n      \"time\": \"09:00\",\n      \"event\": \"standup\",\n      \"notes\": \"daily sync\",\n      \"recurring\": \"daily\",\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": 8,\n      \"date\": \"2027-03-05\",\n      \"dateRaw\": \"5 Mar 2027\",\n      \"time\": \"11:00\",\n      \"event\": \"review\",\n      \"notes\": \"room 2\",\n      \"recurring\": \"weekly\",\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": 4,\n      \"date\": \"2027-03-05\",\n      \"dateRaw\": \"5 Mar\",\n      \"time\": \"16:30\",\n      \"event\": \"retro\",\n      \"notes\": null,\n      \"recurring\": null,\n      \"status\": \"pending\"\n    }\n  ],\n  \"byDate\": {\n    \"2027-03-05\": [\n      {\n        \"id\": 3,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-05\",\n        \"dateRaw\": \"5 Mar 2027\",\n        \"time\": \"09:00\",\n        \"event\": \"standup\",\n        \"notes\": \"daily sync\",\n        \"recurring\": \"daily\",\n        \"status\": \"pending\",\n        \"createdAt\": 1780000000002,\n        \"updatedAt\": 1780000000002\n      },\n      {\n        \"id\": 8,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-05\",\n        \"dateRaw\": \"5 Mar 2027\",\n        \"time\": \"11:00\",\n        \"event\": \"review\",\n        \"notes\": \"room 2\",\n        \"recurring\": \"weekly\",\n        \"status\": \"pending\",\n        \"createdAt\": 1803888000000,\n        \"updatedAt\": 1803888000000\n      },\n      {\n        \"id\": 4,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-05\",\n        \"dateRaw\": \"5 Mar\",\n        \"time\": \"16:30\",\n        \"event\": \"retro\",\n        \"notes\": null,\n        \"recurring\": null,\n        \"status\": \"pending\",\n        \"createdAt\": 1780000000003,\n        \"updatedAt\": 1780000000003\n      }\n    ]\n  }\n}"
+  },
+  {
+   "input": {
+    "date": "tomorrow",
+    "status": "all"
+   },
+   "text": "{\n  \"total\": 1,\n  \"events\": [\n    {\n      \"id\": 9,\n      \"date\": \"2027-03-02\",\n      \"dateRaw\": \"tomorrow\",\n      \"time\": \"TBD\",\n      \"event\": \"tmr\",\n      \"notes\": null,\n      \"recurring\": null,\n      \"status\": \"pending\"\n    }\n  ],\n  \"byDate\": {\n    \"2027-03-02\": [\n      {\n        \"id\": 9,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-02\",\n        \"dateRaw\": \"tomorrow\",\n        \"time\": null,\n        \"event\": \"tmr\",\n        \"notes\": null,\n        \"recurring\": null,\n        \"status\": \"pending\",\n        \"createdAt\": 1803888000000,\n        \"updatedAt\": 1803888000000\n      }\n    ]\n  }\n}"
+  },
+  {
+   "input": {
+    "from": "2027-01-01",
+    "to": "2027-12-31",
+    "filter": "sync"
+   },
+   "text": "{\n  \"total\": 1,\n  \"events\": [\n    {\n      \"id\": 3,\n      \"date\": \"2027-03-05\",\n      \"dateRaw\": \"5 Mar 2027\",\n      \"time\": \"09:00\",\n      \"event\": \"standup\",\n      \"notes\": \"daily sync\",\n      \"recurring\": \"daily\",\n      \"status\": \"pending\"\n    }\n  ],\n  \"byDate\": {\n    \"2027-03-05\": [\n      {\n        \"id\": 3,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-05\",\n        \"dateRaw\": \"5 Mar 2027\",\n        \"time\": \"09:00\",\n        \"event\": \"standup\",\n        \"notes\": \"daily sync\",\n        \"recurring\": \"daily\",\n        \"status\": \"pending\",\n        \"createdAt\": 1780000000002,\n        \"updatedAt\": 1780000000002\n      }\n    ]\n  }\n}"
+  },
+  {
+   "input": {
+    "from": "2027-01-01",
+    "to": "2027-12-31",
+    "filter": "bring",
+    "status": "all"
+   },
+   "text": "{\n  \"total\": 1,\n  \"events\": [\n    {\n      \"id\": 5,\n      \"date\": \"2027-03-06\",\n      \"dateRaw\": null,\n      \"time\": \"TBD\",\n      \"event\": \"dentist\",\n      \"notes\": \"bring card\",\n      \"recurring\": null,\n      \"status\": \"cancelled\"\n    }\n  ],\n  \"byDate\": {\n    \"2027-03-06\": [\n      {\n        \"id\": 5,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-06\",\n        \"dateRaw\": null,\n        \"time\": null,\n        \"event\": \"dentist\",\n        \"notes\": \"bring card\",\n        \"recurring\": null,\n        \"status\": \"cancelled\",\n        \"createdAt\": 1780000000004,\n        \"updatedAt\": 1780000000004\n      }\n    ]\n  }\n}"
+  },
+  {
+   "input": {
+    "status": "all",
+    "from": "1999-01-01",
+    "to": "2099-12-31",
+    "limit": 3
+   },
+   "text": "{\n  \"total\": 3,\n  \"events\": [\n    {\n      \"id\": 11,\n      \"date\": \"2027-03-01\",\n      \"dateRaw\": \"whenever\",\n      \"time\": \"TBD\",\n      \"event\": \"garbled date\",\n      \"notes\": null,\n      \"recurring\": null,\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": 9,\n      \"date\": \"2027-03-02\",\n      \"dateRaw\": \"tomorrow\",\n      \"time\": \"TBD\",\n      \"event\": \"tmr\",\n      \"notes\": null,\n      \"recurring\": null,\n      \"status\": \"pending\"\n    },\n    {\n      \"id\": 3,\n      \"date\": \"2027-03-05\",\n      \"dateRaw\": \"5 Mar 2027\",\n      \"time\": \"09:00\",\n      \"event\": \"standup\",\n      \"notes\": \"daily sync\",\n      \"recurring\": \"daily\",\n      \"status\": \"pending\"\n    }\n  ],\n  \"byDate\": {\n    \"2027-03-01\": [\n      {\n        \"id\": 11,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-01\",\n        \"dateRaw\": \"whenever\",\n        \"time\": null,\n        \"event\": \"garbled date\",\n        \"notes\": null,\n        \"recurring\": null,\n        \"status\": \"pending\",\n        \"createdAt\": 1803888000000,\n        \"updatedAt\": 1803888000000\n      }\n    ],\n    \"2027-03-02\": [\n      {\n        \"id\": 9,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-02\",\n        \"dateRaw\": \"tomorrow\",\n        \"time\": null,\n        \"event\": \"tmr\",\n        \"notes\": null,\n        \"recurring\": null,\n        \"status\": \"pending\",\n        \"createdAt\": 1803888000000,\n        \"updatedAt\": 1803888000000\n      }\n    ],\n    \"2027-03-05\": [\n      {\n        \"id\": 3,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-05\",\n        \"dateRaw\": \"5 Mar 2027\",\n        \"time\": \"09:00\",\n        \"event\": \"standup\",\n        \"notes\": \"daily sync\",\n        \"recurring\": \"daily\",\n        \"status\": \"pending\",\n        \"createdAt\": 1780000000002,\n        \"updatedAt\": 1780000000002\n      }\n    ]\n  }\n}"
+  },
+  {
+   "input": {
+    "status": "cancelled",
+    "from": "2027-01-01",
+    "to": "2027-12-31"
+   },
+   "text": "{\n  \"total\": 1,\n  \"events\": [\n    {\n      \"id\": 5,\n      \"date\": \"2027-03-06\",\n      \"dateRaw\": null,\n      \"time\": \"TBD\",\n      \"event\": \"dentist\",\n      \"notes\": \"bring card\",\n      \"recurring\": null,\n      \"status\": \"cancelled\"\n    }\n  ],\n  \"byDate\": {\n    \"2027-03-06\": [\n      {\n        \"id\": 5,\n        \"tenantId\": \"default\",\n        \"date\": \"2027-03-06\",\n        \"dateRaw\": null,\n        \"time\": null,\n        \"event\": \"dentist\",\n        \"notes\": \"bring card\",\n        \"recurring\": null,\n        \"status\": \"cancelled\",\n        \"createdAt\": 1780000000004,\n        \"updatedAt\": 1780000000004\n      }\n    ]\n  }\n}"
+  },
+  {
+   "input": {
+    "filter": "nomatch"
+   },
+   "text": "{\n  \"total\": 0,\n  \"events\": [],\n  \"byDate\": {}\n}"
+  }
+ ],
+ "file": "# Schedule\n\n**Updated**: 2027-03-01\n**Source**: oracle.db (auto-generated)\n\n## March 2027\n\n| Date | Time | Event | Notes |\n|------|------|-------|-------|\n| whenever | TBD | garbled date |  |\n| tomorrow | TBD | tmr |  |\n| 5 Mar 2027 | 09:00 | standup (daily) | daily sync |\n| 5 Mar 2027 | 11:00 | review (weekly) | room 2 |\n| 5 Mar | 16:30 | retro |  |\n\n## April 2027\n\n| Date | Time | Event | Notes |\n|------|------|-------|-------|\n| 2027-04-01 | 10:00 | planning |  |\n\n## December 2027\n\n| Date | Time | Event | Notes |\n|------|------|-------|-------|\n| 2027-12-24 | TBD | xmas (daily) | gifts |\n\n## February 2028\n\n| Date | Time | Event | Notes |\n|------|------|-------|-------|\n| 28 ก.พ. 2028 | TBD | นัดอ.เศรษฐ์ (monthly) |  |\n\n## Recurring\n\n| Day | Time | Event |\n|-----|------|-------|\n| daily | 09:00 | standup |\n| weekly | 11:00 | review |\n| daily | TBD | xmas |\n| monthly | TBD | นัดอ.เศรษฐ์ |\n\n---\n\nManaged by Oracle. Add events via `oracle_schedule_add` or the web UI.\n"
+}

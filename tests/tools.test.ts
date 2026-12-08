@@ -1,14 +1,15 @@
 // The two MCP tools, through arra's real loader (runtime.callMcpTool: what tools/call reaches) and against the unwired handlers of
 // core (src/tools/schedule.ts handleScheduleAdd / handleScheduleList) on two databases seeded alike: same text, same schedule.md.
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { closeDb } from '../sc-db.ts';
 import { installCopy } from './core-app.ts';
-import { CORE, cleanEnv, coreDb, fromCore, hasCore, manifest, seed, tmpDir, useData } from './helpers.ts';
+import { CORE, cleanEnv, coreDb, fromCore, hasCore, manifest, seed, tmpDir, useWorld } from './helpers.ts';
 
-let runtime: any, mine: any, theirs: any, core: any, coreCtx: any, coreFile = '';
+let runtime: any, mine: any, theirs: any, core: any, coreCtx: any, coreFile = '', release = () => {};
 const dir = tmpDir('arra-schedule-tools-');
+// GOLDEN=1 records core's handlers' answers (tests/golden/tools.json) so tests/golden.test.ts can replay them on the plugin alone.
+const golden: any = { defs: [], adds: [], lists: [], file: '' };
 const call = (name: string, args: unknown) => runtime.callMcpTool(name, args);
 const textOf = (r: any) => r.content[0].text as string;
 const pluginFile = () => join(dir, 'ψ/inbox/schedule.md');
@@ -18,11 +19,13 @@ beforeAll(async () => {
   setSystemTime(new Date('2027-03-01T08:00:00.000Z'));
   mine = coreDb(join(dir, 'oracle.db')); seed(mine);
   installCopy(join(dir, 'plugins'));
-  useData(dir);
+  process.env.ORACLE_DATA_DIR = dir;
   if (!hasCore) return;
   const { loadUnifiedPlugins } = await import(join(CORE, 'src/plugins/unified-loader.ts'));
   runtime = await loadUnifiedPlugins({ dirs: [join(dir, 'plugins')], db: { sqlite: mine, migrate: true }, warn() {} });
   await runtime.init();
+  (await import(join(CORE, 'src/plugins/sdk/db.ts'))).setHostDbConnection(mine);   // ctx.host.db is core's one connection: point it at this test's file
+  release = useWorld(mine, dir);
   // core's side: its own data folder (config.ts reads it on import), its own database
   const coreDir = tmpDir('arra-schedule-tools-core-');
   process.env.ORACLE_DATA_DIR = coreDir;
@@ -30,9 +33,9 @@ beforeAll(async () => {
   core = await import(join(CORE, 'src/tools/schedule.ts'));
   coreFile = (await import(join(CORE, 'src/config.ts'))).SCHEDULE_PATH;
   coreCtx = { db: fromCore('drizzle-orm/bun-sqlite').drizzle(theirs) };
-  useData(dir);
+  process.env.ORACLE_DATA_DIR = dir;   // the host reads the data folder when it is asked: the plugin's side
 });
-afterAll(() => { setSystemTime(); closeDb(); cleanEnv(); });
+afterAll(() => { setSystemTime(); release(); cleanEnv(); if (process.env.GOLDEN) writeFileSync(join(import.meta.dir, 'golden/tools.json'), JSON.stringify(golden, null, 1) + '\n'); });
 
 describe.skipIf(!hasCore)('the tools are wired', () => {
   test('the loader lists both, with the names and input schemas of core\'s unwired definitions', async () => {
@@ -40,6 +43,7 @@ describe.skipIf(!hasCore)('the tools are wired', () => {
     const listed = runtime.mcpTools.filter((t: any) => t.plugin === 'schedule');
     expect(listed.map((t: any) => t.name).sort()).toEqual(['oracle_schedule_add', 'oracle_schedule_list']);
     for (const def of [defs.scheduleAddToolDef, defs.scheduleListToolDef]) {
+      golden.defs.push({ name: def.name, description: def.description, inputSchema: def.inputSchema });
       const tool = listed.find((t: any) => t.name === def.name);
       expect([tool.description, tool.inputSchema]).toEqual([def.description, def.inputSchema]);
     }
@@ -54,6 +58,7 @@ describe.skipIf(!hasCore)('oracle_schedule_add answers and writes like core\'s h
   ];
   for (const input of ADDS) test(`add ${JSON.stringify(input)}`, async () => {
     const [a, b] = [await core.handleScheduleAdd(coreCtx, input), await call('oracle_schedule_add', input)];
+    golden.adds.push({ input, text: textOf(a) });
     expect(textOf(b)).toBe(textOf(a));
     expect(b.isError).toBeUndefined();
   });
@@ -63,6 +68,7 @@ describe.skipIf(!hasCore)('oracle_schedule_add answers and writes like core\'s h
     expect(rows(mine).length).toBe(7 + ADDS.length);
     expect(existsSync(coreFile) && existsSync(pluginFile())).toBe(true);
     expect(readFileSync(pluginFile(), 'utf8')).toBe(readFileSync(coreFile, 'utf8'));
+    golden.file = readFileSync(coreFile, 'utf8');
     expect(readFileSync(pluginFile(), 'utf8')).toContain('## Recurring');
   });
   test('and GET /api/schedule/md serves that file', async () => {
@@ -77,6 +83,7 @@ describe.skipIf(!hasCore)('oracle_schedule_list answers like core\'s handler', (
     { status: 'cancelled', from: '2027-01-01', to: '2027-12-31' }, { filter: 'nomatch' }];
   for (const input of LISTS) test(`list ${JSON.stringify(input)}`, async () => {
     const [a, b] = [await core.handleScheduleList(coreCtx, input), await call('oracle_schedule_list', input)];
+    golden.lists.push({ input, text: textOf(a) });
     expect(textOf(b)).toBe(textOf(a));
     expect(b.isError).toBeUndefined();
   });
@@ -101,16 +108,17 @@ describe.skipIf(!hasCore)('bad input answers `Error: ...` with isError, never a 
   });
 });
 
-describe.skipIf(!hasCore)('DIFFERENCE from core\'s handlers, on purpose: ORACLE_TENANT_ID scopes the tools', () => {
+describe.skipIf(!hasCore)('DIFFERENCE from core\'s handlers, on purpose: the caller\'s tenant scopes the tools', () => {
+  // arra's MCP server strips the `tenant` argument and runs the tool inside runWithTenant (src/mcp/server.ts); ctx.host.tenant reads it.
   test('a tenant adds and lists only its own rows, and the no-tenant file is not rewritten', async () => {
-    process.env.ORACLE_TENANT_ID = 'acme';
-    try {
-      const before = readFileSync(pluginFile(), 'utf8');
-      const added = JSON.parse(textOf(await call('oracle_schedule_add', { date: '2027-07-07', event: 'acme tool row' })));
-      expect(mine.prepare('SELECT tenant_id FROM schedule WHERE id = ?').get(added.id)).toEqual({ tenant_id: 'acme' });
-      const listed = JSON.parse(textOf(await call('oracle_schedule_list', { status: 'all', from: '1999-01-01', to: '2099-12-31' })));
-      expect(new Set(listed.events.map((e: any) => e.event))).toEqual(new Set(['planning', 'acme offsite', 'acme tool row']));
-      expect(readFileSync(pluginFile(), 'utf8')).toBe(before);
-    } finally { delete process.env.ORACLE_TENANT_ID; }
+    const { runWithTenant } = await import(join(CORE, 'src/middleware/tenant.ts'));
+    const before = readFileSync(pluginFile(), 'utf8');
+    const added = JSON.parse(textOf(await runWithTenant('acme', () => call('oracle_schedule_add', { date: '2027-07-07', event: 'acme tool row' }))));
+    expect(mine.prepare('SELECT tenant_id FROM schedule WHERE id = ?').get(added.id)).toEqual({ tenant_id: 'acme' });
+    const listed = JSON.parse(textOf(await runWithTenant('acme', () => call('oracle_schedule_list', { status: 'all', from: '1999-01-01', to: '2099-12-31' }))));
+    expect(new Set(listed.events.map((e: any) => e.event))).toEqual(new Set(['planning', 'acme offsite', 'acme tool row']));
+    const other = JSON.parse(textOf(await runWithTenant('nobody', () => call('oracle_schedule_list', { status: 'all', from: '1999-01-01', to: '2099-12-31' }))));
+    expect(other.total).toBe(0);
+    expect(readFileSync(pluginFile(), 'utf8')).toBe(before);
   });
 });

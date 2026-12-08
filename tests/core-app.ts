@@ -42,6 +42,8 @@ export async function buildWorld(): Promise<World> {
   const quiet = { warn() {} };
   const pluginSqlite = coreDb(join(pluginDir, 'oracle.db'));
   seed(dbMod.sqlite); seed(pluginSqlite);
+  // ctx.host.db is core's one connection (src/db/index.ts); the plugin side has a database of its own, so point the host at it.
+  (await import(join(CORE, 'src/plugins/sdk/db.ts'))).setHostDbConnection(pluginSqlite);
   const make = async (dirs: string[], disabled: boolean, db?: any) => {
     ext.setExtensionsForTests(createExtensionRegistry(ext.BUILTIN_EXTENSIONS, disabled ? { ORACLE_DISABLE_EXTENSION: 'schedule' } : {}, quiet));
     const runtime = await loadUnifiedPlugins({ dirs, warn() {}, ...(db ? { db: { sqlite: db, migrate: true } } : {}) });

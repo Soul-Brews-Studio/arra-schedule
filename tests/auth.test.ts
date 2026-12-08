@@ -1,7 +1,7 @@
-// Does arra's token check cover plugin routes? Measured on the real app (createApp, whole middleware chain, no port).
-// Answer: NO. A plugin route is answered in an onRequest hook (src/plugins/runtime-routes.ts) before onBeforeHandle runs, so
-// ARRA_API_TOKEN and ARRA_API_KEY never see it. The canary below proves it; the rest show that this plugin guards itself
-// (sc-guard.ts) with core's 401 bodies on all three paths, for reads as well as writes. Needs arra's checkout.
+// Does arra's token check cover plugin routes? Since #3152 yes: the runtime-routes mount runs core's ARRA_API_KEY and ARRA_API_TOKEN checks
+// (src/plugins/route-guard.ts) before a plugin handler, so this plugin has no check of its own. Measured on the real app (createApp, whole
+// middleware chain, no port): the canary (a plugin route that checks nothing) answers 401 like core's own route, and the four routes of this
+// plugin answer 401 with the same body as the canary, for reads as well as writes. Needs arra's checkout.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { buildWorld, type Fetch, type World } from './core-app.ts';
 import { cleanEnv, hasCore, post } from './helpers.ts';
@@ -20,18 +20,19 @@ describe.skipIf(!hasCore)('ARRA_API_TOKEN', () => {
   beforeAll(() => { process.env.ARRA_API_TOKEN = 'secret'; });
   afterAll(() => { delete process.env.ARRA_API_TOKEN; });
 
-  test('CANARY: a plugin route with no check of its own answers 200 without a token; core\'s own route answers 401', async () => {
+  test('CANARY: a plugin route with no check of its own answers 401 without a token, like core\'s own route (arra guards plugin routes, #3152)', async () => {
     expect((await call(w.core.fetch, ROUTES[0])).status).toBe(401);
     const canary = await w.canary('/api/v1/schedule/canary');
-    expect(canary.status).toBe(200);   // if this turns 401, arra now guards plugin routes (#3152): PHASE-B.md can drop sc-guard.ts
-    expect(await canary.json()).toEqual({ reached: true });
+    expect(canary.status).toBe(401);
+    expect(await canary.json()).toEqual({ success: false, error: 'api_auth_required', code: 401, details: { message: 'ARRA API token required' } });
   });
 
-  test('the plugin answers 401 on all four routes without a token, with core\'s exact body', async () => {
+  test('the plugin answers 401 on all four routes without a token, with core\'s exact body and the security headers', async () => {
     for (const route of ROUTES) {
       const [a, b] = [await call(w.core.fetch, route), await call(w.plugin.fetch, route)];
       expect([route.join(' '), b.status]).toEqual([route.join(' '), 401]);
       expect(await b.text()).toBe(await a.text());
+      expect([route.join(' '), b.headers.get('x-content-type-options'), b.headers.get('cache-control')]).toEqual([route.join(' '), 'nosniff', a.headers.get('cache-control')]);
     }
   });
 
@@ -58,7 +59,7 @@ describe.skipIf(!hasCore)('ARRA_API_TOKEN', () => {
     expect([a.status, b.status]).toEqual([400, 400]);
   });
 
-  test('DIFFERENCE from core, on purpose: core validates the body before it checks the token, so it answers 422 to an unauthenticated bad body', async () => {
+  test('DIFFERENCE from core, on purpose: core validates the body before it checks the token, so it answers 422 to an unauthenticated bad body; the plugin route is guarded first', async () => {
     expect((await call(w.core.fetch, ROUTES[1], {}, {})).status).toBe(422);
   });
 });
@@ -67,8 +68,8 @@ describe.skipIf(!hasCore)('ARRA_API_KEY', () => {
   beforeAll(() => { process.env.ARRA_API_KEY = 'k-1'; });
   afterAll(() => { delete process.env.ARRA_API_KEY; });
 
-  test('core refuses, the canary slips through, the plugin refuses with core\'s body (missing and invalid)', async () => {
-    expect((await w.canary('/api/v1/schedule/canary')).status).toBe(200);
+  test('core refuses, the canary refuses, the plugin refuses with core\'s body (missing and invalid)', async () => {
+    expect((await w.canary('/api/v1/schedule/canary')).status).toBe(401);
     for (const route of ROUTES) for (const headers of [{}, { authorization: 'Bearer wrong' }] as Array<Record<string, string>>) {
       const [a, b] = [await call(w.core.fetch, route, headers), await call(w.plugin.fetch, route, headers)];
       expect([route.join(' '), a.status, b.status]).toEqual([route.join(' '), 401, 401]);

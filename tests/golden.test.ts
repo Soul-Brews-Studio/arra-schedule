@@ -4,16 +4,16 @@
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { closeDb } from '../sc-db.ts';
-import { call, cleanEnv, plainDb, seed, strip, tmpDir, useData } from './helpers.ts';
+import { call, cleanEnv, plainDb, seed, strip, tmpDir, useWorld } from './helpers.ts';
 
 type Entry = { name: string; method: string; path: string; headers: Record<string, string>; body: string | null; status: number; type: string | null; text: string }
   | { step: 'write'; file: string; text: string };
 const entries: Entry[] = JSON.parse(readFileSync(join(import.meta.dir, 'golden/wire.json'), 'utf8'));
 const dir = tmpDir('arra-schedule-golden-');
+let release = () => {};
 
-beforeAll(() => { cleanEnv(); setSystemTime(new Date('2027-03-01T08:00:00.000Z')); seed(plainDb(join(dir, 'oracle.db'))); useData(dir); });
-afterAll(() => { setSystemTime(); closeDb(); cleanEnv(); });
+beforeAll(() => { cleanEnv(); setSystemTime(new Date('2027-03-01T08:00:00.000Z')); const sqlite = plainDb(join(dir, 'oracle.db')); seed(sqlite); release = useWorld(sqlite, dir); });
+afterAll(() => { setSystemTime(); release(); cleanEnv(); });
 
 describe('core\'s recorded answers, replayed on the plugin', () => {
   test('the recording is whole: 121 requests and the schedule.md step, in the order they were made', () => {
@@ -28,9 +28,9 @@ describe('core\'s recorded answers, replayed on the plugin', () => {
     for (const e of entries) {
       if ('step' in e) { mkdirSync(dirname(join(dir, e.file)), { recursive: true }); writeFileSync(join(dir, e.file), e.text); continue; }
       const res = await call(e.method, e.path, { headers: e.headers, ...(e.body === null ? {} : { body: e.body }) });
-      // A malformed tenant header is answered by the server's fetch layer before any route (`application/json;charset=utf-8`); the plugin's own
-      // identical 400 says `application/json`. Same status and body: the charset is not compared.
-      const got = [res.status, res.headers.get('content-type'), strip(await res.text())];
+      // A malformed tenant header is answered by the server's fetch layer before any route (`application/json;charset=utf-8`); the stand-in in helpers.ts says the
+      // same. Same status and body: the charset is not compared, as in tests/wire.test.ts.
+      const got = [res.status, res.headers.get('content-type')?.replace(';charset=utf-8', '') ?? null, strip(await res.text())];
       e.type = e.type?.replace(';charset=utf-8', '') ?? null;
       seen.add(e.status);
       if (JSON.stringify(got) !== JSON.stringify([e.status, e.type, e.text])) wrong.push({ name: e.name, expected: [e.status, e.type, e.text.slice(0, 300)], got: got.map((g) => String(g).slice(0, 300)) });
