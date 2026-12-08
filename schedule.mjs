@@ -2,7 +2,7 @@
 // It only talks to this plugin's own routes through the host (host.fetchJson): GET /api/schedule, POST /api/schedule, PATCH /api/schedule/:id.
 import { STATUSES, actionsFor, addBody, groupDays, listPath, summary } from './sc-model.mjs';
 
-const CSS = `.sc{padding:16px;max-width:820px;margin:0 auto;font:14px/1.45 system-ui,sans-serif}.sc h3{margin:18px 0 6px;font-size:13px;opacity:.7;text-transform:uppercase}
+const CSS = `.sc{padding:0;max-width:820px;margin:0;font:14px/1.45 system-ui,sans-serif}.sc h3{margin:18px 0 6px;font-size:13px;opacity:.7;text-transform:uppercase}
 .sc .row{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(127,127,127,.25)}.sc .t{width:56px;opacity:.7;flex:none}.sc .e{flex:1}
 .sc .n{opacity:.6;font-size:12px}.sc form{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.sc input,.sc select,.sc button{font:inherit;padding:4px 8px;border:1px solid rgba(127,127,127,.5);border-radius:6px;background:transparent;color:inherit}
 .sc .err{color:#c0392b;margin:8px 0}.sc .empty{opacity:.6;padding:18px 0}`;
