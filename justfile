@@ -1,6 +1,6 @@
 # schedule: appointments and events shared across oracles, for arra. `just` lists the recipes. The same recipe names in every plugin repo.
-# ARRA_CORE: a checkout of Soul-Brews-Studio/arra-oracle-v3 with node_modules, new enough to have plugin-owned tables (#3132). Default: ../arra-oracle-v3.
-#            The tests that compare with core (wire, auth, tenant, adopt, tools, loader, gate) skip when it is not found.
+# ARRA_CORE: a checkout of Soul-Brews-Studio/arra-oracle-v3 with node_modules, new enough to have plugin-owned tables (#3132) and the host API (#3133). Default: ../arra-oracle-v3.
+#            The tests that run on arra's real app and loader (wire, auth, tenant, adopt, tools, contract, gate) skip when it is not found.
 # ARRA_PLUGINS: where `install` copies; default ~/.arra/plugins.
 export ARRA_CORE := env_var_or_default("ARRA_CORE", justfile_directory() + "/../arra-oracle-v3")
 plugins := env_var_or_default("ARRA_PLUGINS", env_var("HOME") + "/.arra/plugins")

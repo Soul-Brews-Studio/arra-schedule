@@ -4,7 +4,8 @@
 import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { call, cleanEnv, plainDb, seed, strip, tmpDir, useWorld } from './helpers.ts';
+import * as plugin from '../index.ts';
+import { call, cleanEnv, fakeHost, plainDb, seed, strip, tmpDir, useWorld } from './helpers.ts';
 
 type Entry = { name: string; method: string; path: string; headers: Record<string, string>; body: string | null; status: number; type: string | null; text: string }
   | { step: 'write'; file: string; text: string };
@@ -37,5 +38,22 @@ describe('core\'s recorded answers, replayed on the plugin', () => {
     }
     expect(wrong).toEqual([]);
     expect([...seen].sort()).toEqual([200, 400, 404, 422]);
+  });
+});
+
+// tests/golden/tools.json: what core's two unwired tool handlers answered, and the schedule.md the add wrote (recorded before core's copy was
+// removed). Replayed on the tool handlers of index.ts with a fake host, on a fresh database seeded like the one the recording ran on.
+describe('core\'s recorded tool answers, replayed on the plugin', () => {
+  const tools = JSON.parse(readFileSync(join(import.meta.dir, 'golden/tools.json'), 'utf8')) as { adds: Array<{ input: any; text: string }>; lists: Array<{ input: any; text: string }>; file: string };
+  test('every add and list gives the recorded text, and schedule.md is the recorded bytes', async () => {
+    const toolDir = tmpDir('arra-schedule-golden-tools-');
+    const sqlite = plainDb(join(toolDir, 'oracle.db')); seed(sqlite);
+    const host = fakeHost({ sqlite, dir: toolDir });
+    const text = (r: any) => r.content[0].text as string;
+    for (const { input, text: expected } of tools.adds) expect([JSON.stringify(input), text(await (plugin as any).mcpScheduleAdd({ body: input, host }))]).toEqual([JSON.stringify(input), expected]);
+    expect(readFileSync(join(toolDir, 'ψ/inbox/schedule.md'), 'utf8')).toBe(tools.file);
+    for (const { input, text: expected } of tools.lists) expect([JSON.stringify(input), text(await (plugin as any).mcpScheduleList({ body: input, host }))]).toEqual([JSON.stringify(input), expected]);
+    expect(tools.adds.length).toBeGreaterThanOrEqual(5);
+    expect(tools.lists.length).toBeGreaterThanOrEqual(10);
   });
 });

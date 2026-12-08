@@ -1,5 +1,5 @@
 /**
- * Unit tests for parseDate() — the flexible date parser in sc-date.ts (copied from core's src/tools/schedule.ts; ported from tests/unit/tools/schedule.test.ts).
+ * Unit tests for parseDate() — the flexible date parser in sc-date.ts (copied from core's src/tools/schedule.ts, which is gone; ported from core's tests/unit/tools/schedule.test.ts).
  *
  * Covers: ISO passthrough, English month names, Thai abbreviations,
  * relative dates (today/tomorrow), slash format, and fallback behaviour.
@@ -156,23 +156,22 @@ describe('parseDate — fallback behaviour', () => {
 });
 
 // ============================================================================
-// The copy is core's function: same answer on a table of inputs (needs arra's checkout)
+// The copy is core's function: the same answer on a table of inputs (tests/golden/parse-date.json: what core's parseDate answered,
+// recorded before core's copy was removed, at three clocks: a plain day, the new year, a month end)
 // ============================================================================
 
 import { setSystemTime } from 'bun:test';
-import { hasCore, CORE, tmpDir } from './helpers.ts';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-describe.skipIf(!hasCore)('parseDate — the same as core\'s', () => {
-  const INPUTS = ['2026-03-05', ' 2026-03-05 ', '5 Mar', '5 March', '5 mar 2026', 'Mar 5', 'March 5, 2026', 'march 5 2026', 'MAR 5', '31 Dec', '32 Dec', '0 Jan', '5 Foo',
-    '5 ก.พ.', '28 ก.พ. 2027', 'มีค. 3', '12 ธ.ค.', '5 พย', '1 ม.ค.', 'today', 'TODAY', 'tomorrow', ' Tomorrow ', '5/3', '5/3/26', '05-03-2026', '31/12', '1/13', '0/5', '5/0', '2026-3-5',
-    '20260305', '', '   ', 'whenever', 'next friday', '5', '5 Mar 26', '١٢ مارس'];
-  it('every input, at three different clocks (a plain day, the new year, a month end)', async () => {
-    process.env.ORACLE_DATA_DIR = tmpDir('arra-schedule-date-');   // core's config.ts makes its data folder on import
-    const core = await import(join(CORE, 'src/tools/schedule.ts'));
-    for (const at of ['2027-03-01T08:00:00.000Z', '2026-12-31T20:30:00.000Z', '2028-02-29T23:59:00.000Z']) {
+describe('parseDate — the same as core\'s was', () => {
+  const recorded = JSON.parse(readFileSync(join(import.meta.dir, 'golden/parse-date.json'), 'utf8')) as Record<string, Array<[string, string]>>;
+  it('every input, at three different clocks', () => {
+    expect(Object.keys(recorded)).toHaveLength(3);
+    for (const [at, rows] of Object.entries(recorded)) {
+      expect(rows.length).toBeGreaterThanOrEqual(39);
       setSystemTime(new Date(at));
-      try { for (const input of INPUTS) expect([at, input, parseDate(input)]).toEqual([at, input, core.parseDate(input)]); } finally { setSystemTime(); }
+      try { for (const [input, expected] of rows) expect([at, input, parseDate(input)]).toEqual([at, input, expected]); } finally { setSystemTime(); }
     }
   });
 });
